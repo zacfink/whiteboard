@@ -2,6 +2,8 @@
 
 # Whiteboard
 
+**Alpha:** it's early, so expect rough edges.
+
 Your AI draws in a window on your screen. You draw back, and it can see what you drew.
 
 - Hold **D** to draw, press **E** to erase.
