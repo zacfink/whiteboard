@@ -2,7 +2,7 @@
 
 # Whiteboard
 
-**Alpha:** it's early, so expect rough edges.
+**Beta:** most features are in. If you find a bug, open an issue.
 
 Your AI draws in a window on your screen. You draw back, and it can see what you drew.
 
