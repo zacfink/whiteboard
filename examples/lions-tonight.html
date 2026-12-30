@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><title>Jaguars, Cowboys and the Lions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:44px 40px 28px;background:#fff;color:#17171c;font:16px/1.4 "Space Grotesk",system-ui,sans-serif}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:#77767f;margin:0 0 22px;font-size:17px}
+.wrap{display:grid;grid-template-columns:1fr 190px;gap:0 56px;position:relative}
+.lane{border:2px solid #17171c;border-radius:12px;padding:16px 18px;position:relative}
+.lane+.lane{margin-top:22px}
+.lane::after{content:"";position:absolute;left:100%;top:50%;width:58px;border-top:2px solid #17171c}
+.tag{font-weight:700;font-size:14px}.afc .tag{color:#3a35ff}.nfc .tag{color:#d42a8c}
+.score{font-size:26px;font-weight:700;margin:4px 0 2px}.score small{font-size:14px;font-weight:500;color:#77767f;margin-left:8px}
+.row{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
+button{font:inherit;font-weight:600;background:#fff;color:#17171c;border:2px solid #17171c;border-radius:10px;padding:8px 14px;cursor:pointer;text-align:left}
+button small{display:block;font-weight:500;font-size:13px;color:#77767f}
+.afc button.on{background:#3a35ff;border-color:#3a35ff;color:#fff}.nfc button.on{background:#c42380;border-color:#c42380;color:#fff}button.on small{color:#fff}
+button:focus-visible{outline:3px solid #ff4fb6;outline-offset:2px}
+.out{min-height:48px;margin:0}.out b{font-size:19px;display:block}
+.sb{display:flex;flex-direction:column;justify-content:center;border:2px solid #17171c;border-radius:12px;padding:18px 16px;text-align:center}
+.sb b{display:block;font-size:21px;line-height:1.15;margin-bottom:8px}.sb span{font-size:14px;color:#55545c}
+.foot{color:#77767f;font-size:13.5px;margin:20px 0 0}
+</style>
+<h1>Tonight changes nothing for the Lions' spot or seed</h1>
+<p class="sub">Detroit is already in. Jacksonville is in the other conference, so they could only meet in the Super Bowl.</p>
+<div class="wrap"><div>
+ <section class="lane afc"><div class="tag">AFC: tonight's game</div>
+  <div class="score"><span id="sc">Jaguars 20, Cowboys 17</span><small id="st">Halftime</small></div>
+  <div class="row" id="t"><button data-v="J">Jaguars win</button><button data-v="D">Cowboys win</button></div>
+  <p class="out" id="to" aria-live="polite"></p></section>
+ <section class="lane nfc"><div class="tag">NFC: the games that do matter for Detroit (11-3, No. 5 today)</div>
+  <div class="row" id="g"><button data-k="n"></button><button data-k="c"></button><button data-k="p"></button></div>
+  <p class="out" id="go" aria-live="polite"></p></section>
+</div><div class="sb"><b>Super Bowl</b><span id="sbt"></span></div></div>
+<p class="foot">Tap a winner up top. Tap Detroit's games to switch between win and loss. Standings from ESPN, Dec 27. Seeds worked out from the remaining games, assuming none end in a tie.</p>
+<script>
+const $=s=>document.getElementById(s),names={n:['vs Giants','Mon, 8:15 PM'],c:['at Bears','Sun Jan 3, 4:25 PM'],p:['at Packers','final week, time not set']};
+let who='J';const r={n:1,c:1,p:1};
+// Bears are 12-3 and beat Detroit once, so losing in Chicago ends the division race.
+function seed(n,c,p){const w=n+c+p;
+ if(c&&w==3)return['14-3: win the NFC North','No. 1 seed and a bye if the 49ers lose one of their last two. Otherwise No. 2.'];
+ if(c&&w==2)return['13-4: win the NFC North','No. 2 seed, with a home game. No. 1 only if the 49ers lose both.'];
+ if(c)return['12-5: need help from Minnesota','No. 2 seed if the Vikings beat the Bears in the final week. Otherwise a wild card.'];
+ if(w==2)return['13-4: wild card, No. 5','Chicago wins the division. Detroit starts on the road.'];
+ return[(11+w)+'-'+(6-w)+': wild card',(w?'No. 5 or 6':'No. 5, 6 or 7')+'. Chicago wins the division. Detroit starts on the road.'];}
+function draw(){
+ document.querySelectorAll('#t button').forEach(b=>{b.classList.toggle('on',b.dataset.v==who);b.setAttribute('aria-pressed',b.dataset.v==who)});
+ $('to').innerHTML=who=='J'?'<b>Buffalo has to wait</b>The Jaguars can still take the AFC\'s No. 1 seed, but they must win out and the Bills must lose both of their last two.'
+  :'<b>Buffalo locks up No. 1 in the AFC</b>The Bills get the bye and home games. Jacksonville still makes the playoffs as AFC South champs.';
+ $('sbt').textContent=who=='J'?'The only place Detroit could face Jacksonville. Neither team has ever played in one.':'The road for AFC teams runs through Buffalo, who beat Detroit 41-31 in Week 2.';
+ document.querySelectorAll('#g button').forEach(b=>{const k=b.dataset.k;b.innerHTML=(r[k]?'Win ':'Lose ')+names[k][0]+'<small>'+names[k][1]+'</small>';b.classList.toggle('on',!!r[k]);b.setAttribute('aria-pressed',!!r[k])});
+ const s=seed(r.n,r.c,r.p);$('go').innerHTML='<b>'+s[0]+'</b>'+s[1];}
+$('t').onclick=e=>{const b=e.target.closest('button');if(b){who=b.dataset.v;draw()}};
+$('g').onclick=e=>{const b=e.target.closest('button');if(b){r[b.dataset.k]^=1;draw()}};
+async function live(){try{const d=await(await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261227')).json(),c=d.events.find(e=>e.id=='401873154').competitions[0],s=a=>c.competitors.find(t=>t.team.abbreviation==a).score;
+ $('sc').textContent='Jaguars '+s('JAX')+', Cowboys '+s('DAL');$('st').textContent=c.status.type.shortDetail||c.status.type.detail;
+ if(c.status.type.completed&&!live.done){live.done=1;who=+s('JAX')>+s('DAL')?'J':'D';draw()}}
+ catch(e){$('st').textContent=$('st').textContent.replace(/ \(.*/,'')+' (last score I could get)'}
+ if(!live.done)setTimeout(live,30000)}
+draw();live();
+</script>

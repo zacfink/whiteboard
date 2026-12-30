@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8">
+<style>
+body{overflow:hidden}
+.s{position:absolute;left:20px;top:30px;width:190px;height:190px;border-radius:46% 54% 50% 50%/52% 46% 54% 48%;background:#ff4fb6;color:#fff;
+   display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box;cursor:pointer;transform:rotate(-6deg);transition:transform .2s;
+   font:700 21px/1.15 'Space Grotesk',system-ui;box-shadow:0 12px 30px -10px #ff4fb699}
+.s:hover{transform:rotate(-2deg) scale(1.04)}
+.s small{display:block;font:500 13px system-ui;opacity:.85;margin-top:6px}
+svg{position:absolute;left:180px;top:120px;overflow:visible}
+</style>
+<div class="s" id="s">Quiz 6<small>Fri 23:00 · tap me</small></div>
+<svg width="200" height="120"><path d="M10 20 C 80 0, 140 30, 170 95" fill="none" stroke="#17171c" stroke-width="3" stroke-linecap="round"/>
+<path d="M155 85 L170 98 L176 79" fill="none" stroke="#17171c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<script>
+const t=[["Quiz 6","Fri 23:00 · tap me"],["2 days left","then PSYC final Dec 15"],["Any shape","any size, no sheet"]];let i=0;
+s.onclick=()=>{i=(i+1)%t.length;s.innerHTML=t[i][0]+"<small>"+t[i][1]+"</small>"};
+</script>

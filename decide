@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""decide: a decision board for Zac on top of `whiteboard`.
+
+  decide show Q.json        pops the board, prints its id
+  decide wait ID [--timeout S]   blocks until Zac presses Done (or the board closes), prints his picks as JSON
+
+Q.json: {"title": "...", "items": [{"q": "question", "why": "one line of context", "options": ["A", "B"]}]}
+Every card also gets a free-text box. Picks go back through wb.note(), so `whiteboard note ID` has them too.
+"""
+import html, json, os, subprocess, sys, tempfile, time
+
+def page(spec):
+    cards = []
+    for i, it in enumerate(spec["items"]):
+        opts = "".join(f'<button data-q="{i}" data-v="{html.escape(o)}">{html.escape(o)}</button>' for o in it["options"])
+        why = f'<p class="why">{html.escape(it.get("why", ""))}</p>' if it.get("why") else ""
+        cards.append(f'<div class="c"><h3>{i+1}. {html.escape(it["q"])}</h3>{why}<div class="o">{opts}</div>'
+                     f'<input data-q="{i}" placeholder="or type something…"></div>')
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+body{{margin:0;padding:48px 32px 28px;font-family:'Space Grotesk',system-ui;color:#17171c;background:#fff}}
+h1{{font-size:28px;margin:0 0 4px}}.sub{{color:#77767f;margin:0 0 18px}}
+.c{{border:2px solid #17171c;border-radius:12px;padding:14px 16px;margin-bottom:12px}}.c.ok{{border-color:#3a35ff}}
+h3{{margin:0 0 4px;font-size:18px}}.why{{margin:0 0 10px;color:#77767f;font-size:14px}}
+.o{{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}}
+button{{font:15px 'Space Grotesk',system-ui;padding:8px 14px;border:2px solid #17171c;border-radius:10px;background:#fff;cursor:pointer}}
+button.on{{background:#3a35ff;border-color:#3a35ff;color:#fff}}
+input{{width:100%;box-sizing:border-box;font:14px system-ui;border:1px solid #ddd;border-radius:8px;padding:7px 10px}}
+#done{{background:#17171c;color:#fff;font-size:17px;padding:10px 22px}}#st{{color:#77767f;margin-left:12px}}
+</style></head><body><h1>{html.escape(spec.get("title","Your call"))}</h1>
+<p class="sub">Tap one per card (or type). Press Done when you're finished; skip anything you'd rather leave.</p>
+{''.join(cards)}<button id="done">Done</button><span id="st"></span>
+<script>
+const A={{}},N={len(spec["items"])};
+const send=(done)=>wb.note(JSON.stringify({{done:!!done,answers:A}}));
+document.querySelectorAll('button[data-q]').forEach(b=>b.onclick=()=>{{const q=b.dataset.q;
+  document.querySelectorAll(`button[data-q="${{q}}"]`).forEach(x=>x.classList.toggle('on',x===b));
+  A[q]=b.dataset.v;b.closest('.c').classList.add('ok');send(false);st()}});
+document.querySelectorAll('input[data-q]').forEach(t=>t.oninput=()=>{{const q=t.dataset.q;if(t.value.trim()){{A[q]=t.value.trim();
+  document.querySelectorAll(`button[data-q="${{q}}"]`).forEach(x=>x.classList.remove('on'));t.closest('.c').classList.add('ok')}}send(false);st()}});
+const st=()=>document.getElementById('st').textContent=Object.keys(A).length+' of '+N+' answered';
+document.getElementById('done').onclick=()=>{{send(true);document.getElementById('st').textContent='Sent to Claude ✓ (you can close this)'}};
+</script></body></html>"""
+
+def main(a):
+    if len(a) >= 2 and a[0] == "show":
+        spec = json.load(open(a[1]))
+        f = os.path.join(tempfile.gettempdir(), "decide-" + str(int(time.time())) + ".html")
+        open(f, "w").write(page(spec))
+        h = str(min(1300, 190 + 175 * len(spec["items"])))
+        out = subprocess.run(["whiteboard", "show", f, "--x", "760", "--y", "120", "--w", "1040", "--h", h],
+                             capture_output=True, text=True).stdout.strip()
+        subprocess.run(["osascript", "-e", 'display notification "A few decisions for you" with title "Claude" sound name "Tink"'])
+        print(out); return 0
+    if len(a) >= 2 and a[0] == "wait":
+        bid, timeout = a[1], int(a[a.index("--timeout") + 1]) if "--timeout" in a else 3600
+        t0, last = time.time(), ""
+        while time.time() - t0 < timeout:
+            last = subprocess.run(["whiteboard", "note", bid], capture_output=True, text=True).stdout.strip() or last
+            if last and json.loads(last).get("done"): break
+            if bid not in subprocess.run(["whiteboard", "list"], capture_output=True, text=True).stdout: break  # closed
+            time.sleep(3)
+        print(last or '{"done":false,"answers":{}}'); return 0
+    print(__doc__); return 1
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--test"]:
+        p = page({"title": "t", "items": [{"q": "a<b", "options": ["x", "y"]}]})
+        assert "a&lt;b" in p and 'data-v="y"' in p and "N=1" in p; print("ok"); sys.exit(0)
+    sys.exit(main(sys.argv[1:]))

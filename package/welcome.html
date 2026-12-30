@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Welcome to Whiteboard</title>
+<style>
+*{box-sizing:border-box}body{padding:52px 44px 40px;font-size:16px;line-height:1.45}
+h1{font-size:34px;letter-spacing:-.02em;margin:0 0 6px;line-height:1.1}h2{font-size:17px;margin:26px 0 8px}p{margin:0;color:#55545e}
+.box{display:flex;gap:12px;align-items:center;border:2px solid #17171c;border-radius:12px;padding:12px 14px}
+code{font:13px/1.45 ui-monospace,Menlo,monospace;flex:1;min-width:0;overflow-wrap:anywhere;color:#17171c;user-select:all;-webkit-user-select:all}
+button.copy{font:600 14px system-ui;border:0;border-radius:9px;padding:10px 16px;background:#3a35ff;color:#fff;cursor:pointer;min-width:84px}
+textarea{width:100%;height:58px;font:16px system-ui;border:2px solid #d9d8df;border-radius:12px;padding:12px;resize:none}
+kbd{font:600 13px system-ui;border:1.5px solid #c9c8d0;border-bottom-width:3px;border-radius:6px;padding:1px 7px;color:#17171c}
+</style>
+<h1>Your AI can draw here.</h1>
+<p>Whiteboard gives it a window for diagrams, choices and questions. You can draw back.</p>
+<h2>1. Give this to your AI</h2>
+<div class="box"><code id="t">Set up Whiteboard for yourself: read /Applications/Whiteboard.app/Contents/Resources/AGENTS.md and follow it. Then draw me something to show it works.</code><button class="copy" id="c">Copy</button></div>
+<h2>2. Try drawing</h2>
+<p>Hold <kbd>D</kbd> and drag anywhere. <kbd>E</kbd> erases. Drag the top edge to move. <kbd>⌘</kbd> <kbd>W</kbd> closes.</p>
+<h2>3. Try answering</h2>
+<textarea data-answer="hello" placeholder="Type something, then press Done. Your AI gets it."></textarea>
+<script>
+const app=decodeURIComponent(location.pathname.replace(/welcome\.html$/,'AGENTS.md')),t=document.getElementById('t');t.textContent=t.textContent.replace(/\/Applications\S+AGENTS\.md/,app);
+document.getElementById('c').onclick=e=>{getSelection().selectAllChildren(t);const ok=document.execCommand('copy');getSelection().removeAllRanges();e.target.textContent=ok?'Copied':'Press ⌘C';setTimeout(()=>e.target.textContent='Copy',1500)};
+</script>
